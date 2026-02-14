@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Demo UPCH - Gestor de Documentos</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; background: #f5f5f5; }
+        .container { max-width: 1200px; margin: auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
+        h1, h2 { color: #004080; }
+        .section { border: 1px solid #ccc; padding: 15px; margin-bottom: 20px; border-radius: 5px; background: #fafafa; }
+        .form-group { margin-bottom: 10px; }
+        label { display: inline-block; width: 200px; font-weight: bold; }
+        input, select, textarea { width: 300px; padding: 5px; border: 1px solid #aaa; border-radius: 3px; }
+        button { background: #004080; color: white; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer; margin-right: 5px; }
+        button:hover { background: #002060; }
+        .btn-secondary { background: #6c757d; }
+        .btn-secondary:hover { background: #5a6268; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        th { background: #004080; color: white; }
+        .action-btn { padding: 3px 8px; font-size: 0.9em; }
+        .hidden { display: none; }
+        .message { padding: 10px; margin: 10px 0; border-radius: 5px; }
+        .success { background: #d4edda; color: #155724; }
+        .error { background: #f8d7da; color: #721c24; }
+    </style>
+    <!-- Librerías para PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+</head>
+<body>
+<div class="container">
+    <h1>📄 Sistema de Gestión de Proveedores - UPCH (Demo)</h1>
+    <p>Los datos se guardan en el navegador (localStorage). Puede editar cuando cambie banco o pasaporte.</p>
+
+    <!-- Sección: Datos del Proveedor -->
+    <div class="section" id="proveedor-section">
+        <h2>👤 Datos del Proveedor (único por sesión)</h2>
+        <form id="proveedor-form">
+            <div class="form-group">
+                <label>Nombre completo:</label>
+                <input type="text" id="p-nombre" required>
+            </div>
+            <div class="form-group">
+                <label>Pasaporte / Documento:</label>
+                <input type="text" id="p-pasaporte" required>
+            </div>
+            <div class="form-group">
+                <label>Dirección (ciudad, país):</label>
+                <input type="text" id="p-direccion" required>
+            </div>
+            <div class="form-group">
+                <label>Email:</label>
+                <input type="email" id="p-email" required>
+            </div>
+            <div class="form-group">
+                <label>País de residencia fiscal:</label>
+                <input type="text" id="p-pais-residencia">
+            </div>
+            <h3>Datos bancarios (opcional)</h3>
+            <div class="form-group">
+                <label>Banco:</label>
+                <input type="text" id="p-banco">
+            </div>
+            <div class="form-group">
+                <label>Titular:</label>
+                <input type="text" id="p-titular">
+            </div>
+            <div class="form-group">
+                <label>Cuenta / IBAN:</label>
+                <input type="text" id="p-cuenta">
+            </div>
+            <div class="form-group">
+                <label>SWIFT:</label>
+                <input type="text" id="p-swift">
+            </div>
+            <div class="form-group">
+                <label>ABA (si aplica):</label>
+                <input type="text" id="p-aba">
+            </div>
+            <button type="button" id="btn-guardar-proveedor">💾 Guardar / Actualizar Proveedor</button>
+            <button type="button" id="btn-cargar-proveedor" class="btn-secondary">↻ Cargar datos guardados</button>
+        </form>
+    </div>
+
+    <!-- Sección: Registro de Servicio -->
+    <div class="section" id="servicio-section">
+        <h2>📅 Registrar Nuevo Servicio</h2>
+        <form id="servicio-form">
+            <div class="form-group">
+                <label>Descripción del servicio:</label>
+                <input type="text" id="s-descripcion" required>
+            </div>
+            <div class="form-group">
+                <label>Tipo:</label>
+                <select id="s-tipo">
+                    <option>Conferencia</option>
+                    <option>Clase invitada</option>
+                    <option>Asesoría</option>
+                    <option>Otro</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Modalidad:</label>
+                <select id="s-modalidad">
+                    <option>Remoto/Virtual</option>
+                    <option>Presencial</option>
+                    <option>Mixta</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Fecha inicio (DD/MM/AAAA):</label>
+                <input type="text" id="s-fecha-inicio" placeholder="01/01/2025" required>
+            </div>
+            <div class="form-group">
+                <label>Fecha fin (DD/MM/AAAA):</label>
+                <input type="text" id="s-fecha-fin" placeholder="05/01/2025" required>
+            </div>
+            <div class="form-group">
+                <label>Duración (horas):</label>
+                <input type="number" step="0.5" id="s-duracion" required>
+            </div>
+            <div class="form-group">
+                <label>Monto:</label>
+                <input type="number" step="0.01" id="s-monto" required>
+            </div>
+            <div class="form-group">
+                <label>Moneda:</label>
+                <select id="s-moneda">
+                    <option>USD</option>
+                    <option>EUR</option>
+                    <option>PEN</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Unidad solicitante:</label>
+                <input type="text" id="s-unidad" value="FASPA" required>
+            </div>
+            <div class="form-group">
+                <label>Contacto nombre:</label>
+                <input type="text" id="s-contacto-nombre" required>
+            </div>
+            <div class="form-group">
+                <label>Contacto email:</label>
+                <input type="email" id="s-contacto-email" required>
+            </div>
+            <button type="button" id="btn-guardar-servicio">➕ Registrar Servicio</button>
+        </form>
+    </div>
+
+    <!-- Sección: Listado de Servicios -->
+    <div class="section">
+        <h2>📋 Servicios registrados</h2>
+        <table id="tabla-servicios">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Descripción</th>
+                    <th>Fechas</th>
+                    <th>Monto</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody id="servicios-tbody">
+                <!-- Se llena con JS -->
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Sección: Generación de Documentos -->
+    <div class="section">
+        <h2>📄 Generar Documentos</h2>
+        <p>Seleccione un servicio de la tabla y haga clic en "Generar PDFs".</p>
+        <button type="button" id="btn-generar-pdfs" class="btn-secondary">📑 Generar PDFs para servicio seleccionado</button>
+        <div id="mensaje" class="message hidden"></div>
+    </div>
+</div>
+
+<script>
+    // ====================================================
+    // MODELO: localStorage
+    // ====================================================
+    const STORAGE_PROVEEDOR = 'upch_proveedor';
+    const STORAGE_SERVICIOS = 'upch_servicios';
+
+    // Proveedor (objeto único)
+    let proveedor = null;
+
+    // Servicios (array)
+    let servicios = [];
+
+    // Cargar datos al iniciar
+    function cargarDesdeStorage() {
+        const prov = localStorage.getItem(STORAGE_PROVEEDOR);
+        if (prov) {
+            proveedor = JSON.parse(prov);
+            mostrarProveedorEnFormulario();
+        }
+        const serv = localStorage.getItem(STORAGE_SERVICIOS);
+        if (serv) {
+            servicios = JSON.parse(serv);
+            actualizarTablaServicios();
+        }
+    }
+
+    // Guardar proveedor
+    function guardarProveedorEnStorage() {
+        localStorage.setItem(STORAGE_PROVEEDOR, JSON.stringify(proveedor));
+    }
+
+    // Guardar servicios
+    function guardarServiciosEnStorage() {
+        localStorage.setItem(STORAGE_SERVICIOS, JSON.stringify(servicios));
+    }
+
+    // Mostrar proveedor en el formulario
+    function mostrarProveedorEnFormulario() {
+        if (!proveedor) return;
+        document.getElementById('p-nombre').value = proveedor.nombre || '';
+        document.getElementById('p-pasaporte').value = proveedor.pasaporte || '';
+        document.getElementById('p-direccion').value = proveedor.direccion || '';
+        document.getElementById('p-email').value = proveedor.email || '';
+        document.getElementById('p-pais-residencia').value = proveedor.paisResidencia || '';
+        document.getElementById('p-banco').value = proveedor.banco || '';
+        document.getElementById('p-titular').value = proveedor.titular || '';
+        document.getElementById('p-cuenta').value = proveedor.cuenta || '';
+        document.getElementById('p-swift').value = proveedor.swift || '';
+        document.getElementById('p-aba').value = proveedor.aba || '';
+    }
+
+    // Obtener proveedor del formulario
+    function obtenerProveedorDeFormulario() {
+        return {
+            nombre: document.getElementById('p-nombre').value.trim(),
+            pasaporte: document.getElementById('p-pasaporte').value.trim(),
+            direccion: document.getElementById('p-direccion').value.trim(),
+            email: document.getElementById('p-email').value.trim(),
+            paisResidencia: document.getElementById('p-pais-residencia').value.trim(),
+            banco: document.getElementById('p-banco').value.trim(),
+            titular: document.getElementById('p-titular').value.trim(),
+            cuenta: document.getElementById('p-cuenta').value.trim(),
+            swift: document.getElementById('p-swift').value.trim(),
+            aba: document.getElementById('p-aba').value.trim()
+        };
+    }
+
+    // Validar proveedor
+    function proveedorValido(prov) {
+        return prov.nombre && prov.pasaporte && prov.direccion && prov.email;
+    }
+
+    // Evento guardar proveedor
+    document.getElementById('btn-guardar-proveedor').addEventListener('click', () => {
+        const prov = obtenerProveedorDeFormulario();
+        if (!proveedorValido(prov)) {
+            mostrarMensaje('Complete al menos nombre, pasaporte, dirección y email.', 'error');
+            return;
+        }
+        proveedor = prov;
+        guardarProveedorEnStorage();
+        mostrarMensaje('Proveedor guardado correctamente.', 'success');
+    });
+
+    document.getElementById('btn-cargar-proveedor').addEventListener('click', () => {
+        if (proveedor) {
+            mostrarProveedorEnFormulario();
+            mostrarMensaje('Datos cargados desde almacenamiento.', 'success');
+        } else {
+            mostrarMensaje('No hay proveedor guardado.', 'error');
+        }
+    });
+
+    // ====================================================
+    // SERVICIOS
+    // ====================================================
+    function obtenerServicioDeFormulario() {
+        return {
+            id: Date.now(), // simple id
+            descripcion: document.getElementById('s-descripcion').value.trim(),
+            tipo: document.getElementById('s-tipo').value,
+            modalidad: document.getElementById('s-modalidad').value,
+            fechaInicio: document.getElementById('s-fecha-inicio').value.trim(),
+            fechaFin: document.getElementById('s-fecha-fin').value.trim(),
+            duracion: parseFloat(document.getElementById('s-duracion').value) || 0,
+            monto: parseFloat(document.getElementById('s-monto').value) || 0,
+            moneda: document.getElementById('s-moneda').value,
+            unidad: document.getElementById('s-unidad').value.trim(),
+            contactoNombre: document.getElementById('s-contacto-nombre').value.trim(),
+            contactoEmail: document.getElementById('s-contacto-email').value.trim()
+        };
+    }
+
+    function servicioValido(s) {
+        return s.descripcion && s.fechaInicio && s.fechaFin && s.duracion > 0 && s.monto > 0 && s.unidad && s.contactoNombre && s.contactoEmail;
+    }
+
+    document.getElementById('btn-guardar-servicio').addEventListener('click', () => {
+        if (!proveedor) {
+            mostrarMensaje('Primero debe guardar los datos del proveedor.', 'error');
+            return;
+        }
+        const serv = obtenerServicioDeFormulario();
+        if (!servicioValido(serv)) {
+            mostrarMensaje('Complete todos los campos obligatorios del servicio.', 'error');
+            return;
+        }
+        servicios.push(serv);
+        guardarServiciosEnStorage();
+        actualizarTablaServicios();
+        // Limpiar formulario de servicio (opcional)
+        document.getElementById('servicio-form').reset();
+        mostrarMensaje('Servicio registrado correctamente.', 'success');
+    });
+
+    function actualizarTablaServicios() {
+        const tbody = document.getElementById('servicios-tbody');
+        tbody.innerHTML = '';
+        servicios.forEach((s, index) => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${s.id}</td>
+                <td>${s.descripcion}</td>
+                <td>${s.fechaInicio} - ${s.fechaFin}</td>
+                <td>${s.monto} ${s.moneda}</td>
+                <td>
+                    <button class="action-btn" onclick="seleccionarServicio(${s.id})">Seleccionar</button>
+                    <button class="action-btn" onclick="eliminarServicio(${s.id})">Eliminar</button>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    // Para manejar la selección de un servicio (guardamos el ID)
+    let servicioSeleccionadoId = null;
+
+    window.seleccionarServicio = function(id) {
+        servicioSeleccionadoId = id;
+        mostrarMensaje(`Servicio ID ${id} seleccionado.`, 'success');
+    };
+
+    window.eliminarServicio = function(id) {
+        servicios = servicios.filter(s => s.id !== id);
+        guardarServiciosEnStorage();
+        actualizarTablaServicios();
+        if (servicioSeleccionadoId === id) servicioSeleccionadoId = null;
+        mostrarMensaje('Servicio eliminado.', 'success');
+    };
+
+    // ====================================================
+    // GENERACIÓN DE PDFs
+    // ====================================================
+    document.getElementById('btn-generar-pdfs').addEventListener('click', () => {
+        if (!proveedor) {
+            mostrarMensaje('Debe tener un proveedor registrado.', 'error');
+            return;
+        }
+        if (!servicioSeleccionadoId) {
+            mostrarMensaje('Seleccione un servicio de la tabla.', 'error');
+            return;
+        }
+        const servicio = servicios.find(s => s.id === servicioSeleccionadoId);
+        if (!servicio) {
+            mostrarMensaje('Servicio no encontrado.', 'error');
+            return;
+        }
+        generarTodosLosPDFs(proveedor, servicio);
+    });
+
+    function generarTodosLosPDFs(prov, serv) {
+        // Factura inglés
+        generarPDF(prov, serv, 'invoice_en', 'Invoice_EN');
+        // Factura español
+        generarPDF(prov, serv, 'invoice_es', 'Recibo_ES');
+        // Declaración jurada
+        generarPDF(prov, serv, 'dj', 'DJ_Parentesco');
+        // Cotización
+        generarPDF(prov, serv, 'cotizacion', 'Cotizacion');
+        // Podríamos agregar cartas simplificadas
+        generarPDF(prov, serv, 'carta_pago', 'Carta_Solicitud_Pago');
+    }
+
+    function generarPDF(prov, serv, tipo, nombreArchivo) {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF();
+        let y = 20;
+
+        // Título
+        doc.setFontSize(16);
+        doc.setFont(undefined, 'bold');
+        if (tipo === 'invoice_en') doc.text('INVOICE / RECEIPT (SIMPLE) – NON-RESIDENT SERVICE', 20, y);
+        else if (tipo === 'invoice_es') doc.text('FACTURA / RECIBO (SIMPLE) – SERVICIO DE NO DOMICILIADO', 20, y);
+        else if (tipo === 'dj') doc.text('DECLARACIÓN JURADA DE PARENTESCO', 20, y);
+        else if (tipo === 'cotizacion') doc.text('COTIZACIÓN DE SERVICIO', 20, y);
+        else if (tipo === 'carta_pago') doc.text('CARTA DE SOLICITUD DE PAGO', 20, y);
+        y += 10;
+
+        doc.setFontSize(10);
+        doc.setFont(undefined, 'normal');
+
+        // Función para agregar línea
+        const addLine = (label, value) => {
+            doc.text(`${label}: ${value || '____________________'}`, 20, y);
+            y += 6;
+        };
+
+        if (tipo === 'invoice_en') {
+            y += 5;
+            doc.setFont(undefined, 'bold'); doc.text('A. Provider (Service Provider)', 20, y); y += 6;
+            doc.setFont(undefined, 'normal');
+            addLine('Full name', prov.nombre);
+            addLine('Address', prov.direccion);
+            addLine('Country of tax residence', prov.paisResidencia);
+            addLine('Passport/ID', prov.pasaporte);
+            addLine('Email', prov.email);
+            y += 3;
+            doc.setFont(undefined, 'bold'); doc.text('B. Client (Payer)', 20, y); y += 6;
+            doc.setFont(undefined, 'normal');
+            addLine('Institution', 'Universidad Peruana Cayetano Heredia (UPCH)');
+            addLine('Requesting unit', serv.unidad);
+            addLine('Contact person', `${serv.contactoNombre} / ${serv.contactoEmail}`);
+            y += 3;
+            doc.setFont(undefined, 'bold'); doc.text('C. Service Details', 20, y); y += 6;
+            doc.setFont(undefined, 'normal');
+            addLine('Description', serv.descripcion);
+            addLine('Type of service', serv.tipo);
+            addLine('Delivery mode', serv.modalidad);
+            addLine('Service date(s)', `${serv.fechaInicio} - ${serv.fechaFin}`);
+            addLine('Total duration (hours)', serv.duracion);
+            y += 3;
+            doc.setFont(undefined, 'bold'); doc.text('D. Fee', 20, y); y += 6;
+            doc.setFont(undefined, 'normal');
+            addLine('Currency', serv.moneda);
+            addLine('Total fee', serv.monto);
+            doc.text('Optional note: The payer assumes any applicable taxes...', 20, y); y += 6;
+            y += 3;
+            doc.setFont(undefined, 'bold'); doc.text('E. Payment details (optional)', 20, y); y += 6;
+            doc.setFont(undefined, 'normal');
+            addLine('Bank name', prov.banco);
+            addLine('Account holder', prov.titular);
+            addLine('Account number / IBAN', prov.cuenta);
+            addLine('SWIFT/BIC', prov.swift);
+            addLine('ABA/Routing', prov.aba);
+            y += 3;
+            doc.setFont(undefined, 'bold'); doc.text('F. Signature', 20, y); y += 6;
+            doc.setFont(undefined, 'normal');
+            addLine('Place and date', '');
+            addLine('Full name', prov.nombre);
+            addLine('Signature', '');
+        }
+        else if (tipo === 'invoice_es') {
+            // Similar en español
+            y += 5;
+            doc.setFont(undefined, 'bold'); doc.text('A. Prestador del servicio', 20, y); y += 6;
+            doc.setFont(undefined, 'normal');
+            addLine('Nombre completo', prov.nombre);
+            addLine('Domicilio', prov.direccion);
+            addLine('País residencia fiscal', prov.paisResidencia);
+            addLine('N° pasaporte', prov.pasaporte);
+            addLine('Correo electrónico', prov.email);
+            y += 3;
+            doc.setFont(undefined, 'bold'); doc.text('B. Cliente (Pagador)', 20, y); y += 6;
+            doc.setFont(undefined, 'normal');
+            addLine('Institución', 'Universidad Peruana Cayetano Heredia (UPCH)');
+            addLine('Unidad solicitante', serv.unidad);
+            addLine('Contacto', `${serv.contactoNombre} / ${serv.contactoEmail}`);
+            y += 3;
+            doc.setFont(undefined, 'bold'); doc.text('C. Detalle del servicio', 20, y); y += 6;
+            doc.setFont(undefined, 'normal');
+            addLine('Descripción', serv.descripcion);
+            addLine('Tipo', serv.tipo);
+            addLine('Modalidad', serv.modalidad);
+            addLine('Fecha(s)', `${serv.fechaInicio} - ${serv.fechaFin}`);
+            addLine('Duración (horas)', serv.duracion);
+            y += 3;
+            doc.setFont(undefined, 'bold'); doc.text('D. Honorarios', 20, y); y += 6;
+            doc.setFont(undefined, 'normal');
+            addLine('Moneda', serv.moneda);
+            addLine('Monto total', serv.monto);
+            doc.text('Nota: UPCH asume los impuestos...', 20, y); y += 6;
+            y += 3;
+            doc.setFont(undefined, 'bold'); doc.text('E. Datos para pago (opcional)', 20, y); y += 6;
+            doc.setFont(undefined, 'normal');
+            addLine('Banco', prov.banco);
+            addLine('Titular', prov.titular);
+            addLine('N° cuenta / IBAN', prov.cuenta);
+            addLine('SWIFT/BIC', prov.swift);
+            addLine('ABA/Routing', prov.aba);
+            y += 3;
+            doc.setFont(undefined, 'bold'); doc.text('F. Firma', 20, y); y += 6;
+            doc.setFont(undefined, 'normal');
+            addLine('Lugar y fecha', '');
+            addLine('Nombre completo', prov.nombre);
+            addLine('Firma', '');
+        }
+        else if (tipo === 'dj') {
+            doc.setFontSize(10);
+            doc.text(`Yo, ${prov.nombre}, identificada con Pasaporte N° ${prov.pasaporte} con domicilio en ${prov.direccion}`, 20, y); y += 6;
+            doc.text('DECLARO BAJO JURAMENTO, lo siguiente:', 20, y); y += 8;
+            doc.text('Tiene algún vínculo de grado consanguíneo...', 20, y); y += 5;
+            doc.text('Sí [ ]   No [ ]', 20, y); y += 8;
+            doc.text('Relación con Empresas...', 20, y); y += 5;
+            doc.text('Sí [ ]   No [ ]', 20, y); y += 8;
+            doc.text('Certifico que la información es fidedigna...', 20, y); y += 6;
+            doc.text('En señal de conformidad, suscribo en la ciudad de ________________', 20, y); y += 6;
+            doc.text(`a los ____ días del mes de __________ del año ____.`, 20, y); y += 10;
+            doc.text('_________________________', 20, y); y += 6;
+            doc.text('Firma', 20, y);
+        }
+        else if (tipo === 'cotizacion') {
+            doc.setFontSize(10);
+            doc.text('Lima, ___ de _________ del 2024.', 20, y); y += 8;
+            doc.text('Señores:', 20, y); y += 6;
+            doc.text('Universidad Peruana Cayetano Heredia', 20, y); y += 8;
+            doc.text('Por la presente me es muy grato saludarlo y presentarle mi cotización', 20, y); y += 5;
+            doc.text('del servicio de:', 20, y); y += 6;
+            doc.text(`"${serv.descripcion}"`, 20, y); y += 8;
+            doc.text(`Fecha de inicio: ${serv.fechaInicio}`, 20, y); y += 5;
+            doc.text(`Fecha de final: ${serv.fechaFin}`, 20, y); y += 8;
+            doc.text(`Precio: ${serv.monto} ${serv.moneda}`, 20, y); y += 8;
+            doc.text('_________________________', 20, y); y += 6;
+            doc.text('FIRMA', 20, y); y += 8;
+            doc.text(`NOMBRES Y APELLIDOS: ${prov.nombre}`, 20, y); y += 5;
+            doc.text('DNI:', 20, y); y += 5;
+            doc.text('RUC:', 20, y); y += 5;
+            doc.text(`Telf:`, 20, y); y += 5;
+            doc.text(`Correo electrónico: ${prov.email}`, 20, y);
+        }
+        else if (tipo === 'carta_pago') {
+            // Versión simplificada de la carta de solicitud de pago
+            doc.setFontSize(10);
+            doc.text('CARTA DE SOLICITUD DE PAGO - NO DOMICILIADO', 20, y); y += 8;
+            doc.text(`Lima, ${new Date().toLocaleDateString()}`, 20, y); y += 8;
+            doc.text('Señor(a) Jefe de Unidad Administrativa', 20, y); y += 6;
+            doc.text('Facultad de Salud Pública y Administración', 20, y); y += 6;
+            doc.text('Presente.-', 20, y); y += 10;
+            doc.text('Por medio de la presente, solicito el pago por recibo no domiciliado para:', 20, y); y += 8;
+            doc.text(`Conferencista: ${prov.nombre}`, 20, y); y += 5;
+            doc.text(`Pasaporte: ${prov.pasaporte}`, 20, y); y += 5;
+            doc.text(`Concepto: ${serv.descripcion}`, 20, y); y += 5;
+            doc.text(`Monto: ${serv.monto} ${serv.moneda}`, 20, y); y += 5;
+            doc.text(`Fecha de servicio: ${serv.fechaInicio}`, 20, y); y += 8;
+            doc.text('Agradeciendo su atención, quedo de usted.', 20, y); y += 8;
+            doc.text('Atentamente,', 20, y); y += 8;
+            doc.text('_________________________', 20, y); y += 5;
+            doc.text('Jefe de Departamento', 20, y);
+        }
+
+        doc.save(`${nombreArchivo}_${serv.id}.pdf`);
+    }
+
+    // ====================================================
+    // UTILIDADES
+    // ====================================================
+    function mostrarMensaje(texto, tipo) {
+        const msgDiv = document.getElementById('mensaje');
+        msgDiv.classList.remove('hidden', 'success', 'error');
+        msgDiv.classList.add(tipo);
+        msgDiv.textContent = texto;
+        msgDiv.classList.remove('hidden');
+        setTimeout(() => {
+            msgDiv.classList.add('hidden');
+        }, 3000);
+    }
+
+    // Inicializar
+    cargarDesdeStorage();
+
+    // Exponer funciones globalmente para los botones de la tabla
+    window.generarTodosLosPDFs = generarTodosLosPDFs;
+</script>
+</body>
+</html>
